@@ -4,7 +4,7 @@ An app for a family fantasy football league, with live scoring. It is a plain we
 
 - `data.js`, `pool.js`, `stats.js`: league history, teams, every player and their stats
 - `app.js`: teams, free agents, standings and moves
-- `db.js`, `firestore.rules`: saving and sign-in
+- `db.js`, `setup.sql`: saving and sign-in
 - `score.js`: turns game stats into points under the league's rules
 - `live.js`: checks for new plays every 30 seconds while games are on
 

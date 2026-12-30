@@ -27,7 +27,7 @@ let fade;const say=(m,b)=>{clearTimeout(fade);if(/^(Saved|Undone)/.test(m))fade=
 async function save(col,id,val,note,entry){
  if(!db){say('Not saved. Sign in first.');return}
  const k=col+id;pending[k]=(pending[k]||0)+1;say('Saving...');
- try{await db.collection(col).doc(String(id)).set({...val,at:Date.now()});say(note||'Saved',!!undo);if(entry)record(entry)}catch(e){const mine=undo;undo=null;if(col=='rosters'&&mine&&mine[0]==id&&pack(R[id]).players.join()==mine[2]){R[id]=mine[1];draw()}say(e?.message=='taken'?'Not saved. Another team just got that player.':e?.code=='permission-denied'?'Not saved. That isn\'t your team.':'Not saved. Check your connection, then try again.')}
+ try{await db.collection(col).doc(String(id)).set({...val,at:Date.now()});say(note||'Saved',!!undo);if(entry)record(entry)}catch(e){const mine=undo;undo=null;if(col=='rosters'&&mine&&mine[0]==id&&pack(R[id]).players.join()==mine[2]){R[id]=mine[1];draw()}say(e?.message=='locked'?'Not saved. That game already started.':e?.message=='taken'?'Not saved. Another team just got that player.':e?.message=='not yours'?'Not saved. That isn\'t your team.':'Not saved. Check your connection, then try again.')}
  pending[k]--}
 function record(e){const at=Date.now();logged=at+'-'+Math.random().toString(36).slice(2,7);db.collection('moves').doc(logged).set({...e,at}).catch(()=>{})}
 const pack=l=>({players:l.map(p=>p.join('|'))});
@@ -37,10 +37,12 @@ function change(t,l,note,entry){logged='';undo=[t,copy(R[t]),pack(l).players.joi
 const count=(l,s)=>l.filter(p=>p[0]==s).length,active=l=>l.filter(p=>p[0]!='IR').length;
 const hurt=s=>['IR','IR-R','O','NA'].includes(s),starter=p=>p[0]!='BN'&&p[0]!='IR';
 const fit=(s,i)=>s=='BN'||(s=='IR'?hurt(P(i)[6]):s=='Flex'?/^(RB|WR|TE)$/.test(P(i)[2]):P(i)[2]==s);
+/* a player is locked from kickoff until the week ends */
+const now=()=>Date.now()+(window.TEST_SHIFT||0),locked=i=>{const k=Date.parse(D.kick[P(i)[1]]||'');return k<=now()&&now()<Date.parse(D.lockEnd)};
 const spot=s=>s=='BN'?'bench':s;
 const owner=()=>{const o={};ids.forEach(t=>R[t].forEach(p=>o[p[1]]=t));return o};
 function moves(l,id){const a=l.find(p=>p[1]==id),o=[];
- for(const b of l)if(b[0]!=a[0]&&fit(b[0],id)&&fit(a[0],b[1]))o.push(['swap',b[1],`Swap with ${P(b[1])[0]} (${spot(b[0])})`]);
+ for(const b of l)if(b[0]!=a[0]&&!locked(b[1])&&fit(b[0],id)&&fit(a[0],b[1]))o.push(['swap',b[1],`Swap with ${P(b[1])[0]} (${spot(b[0])})`]);
  for(const s of SLOTS)if(s!=a[0]&&count(l,s)<QUOTA[s]&&fit(s,id)&&!(a[0]=='IR'&&active(l)>=13))o.push(['to',s,s=='BN'?'Move to the bench':`Move to ${s}${s=='IR'?'':' (empty spot)'}`]);
  return o}
 function place(l,id,gone){const n=gone?l.filter(p=>p[1]!=gone[1]):copy(l);if(active(n)>=13)return null;
@@ -53,10 +55,10 @@ const opt=(a,i,p,where)=>`<button class="opt" data-a="${a}" data-i="${i}"><span>
 function panel(t,id){const p=P(id),n=p[0],a=R[t].find(x=>x[1]==id),o=moves(R[t],id),sw=o.filter(x=>x[0]=='swap').sort((a,b)=>(P(b[1])[4]||0)-(P(a[1])[4]||0)),to=o.filter(x=>x[0]=='to');
  if(mode=='drop')return`<h2 id="shead">Drop ${n}?</h2><p>Any team could then pick up ${n}.</p>${btn('dropyes',id,`Drop ${n}`,'class="fill"')}${btn('close','','Keep')}`;
  return`<div class="ctop"><div><h2 id="shead">Move ${n}</h2><p class="m">Now at ${a[0]=='BN'?'bench':a[0]}${p[4]==null?'':`, ${p[4].toFixed(1)} points a game`}</p></div>${btn('close','','Close')}</div>${sw.length?`<h3>Swap with</h3>${sw.map(x=>opt('swap',x[1],P(x[1]),spot(R[t].find(y=>y[1]==x[1])[0]).replace('bench','Bench'))).join('')}`:''}${to.map(x=>btn(...x)).join('')}${o.length?'':'<p>There\'s nowhere to move this player right now.</p>'}${btn('drop',id,`Drop ${n}`)}`}
-function sheet(){const d=$('sheet');if(mode=='signin')return;let c='';if(open&&R[ctx]?.some(p=>p[1]==open))c=panel(ctx,open);else if(mode=='pickdrop')c=`<div class="ctop"><div><h2 id="shead">Add ${P(want)[0]}</h2><p>Your roster is full. Who should go?</p></div>${btn('close','','Close')}</div>${R[me].filter(p=>place(R[me],want,p)).sort((a,b)=>(P(a[1])[4]??99)-(P(b[1])[4]??99)).map(p=>opt('trade',p[1],P(p[1]),spot(p[0]).replace('bench','Bench'))).join('')}`;
+function sheet(){const d=$('sheet');if(mode=='signin')return;let c='';if(open&&R[ctx]?.some(p=>p[1]==open))c=panel(ctx,open);else if(mode=='pickdrop')c=`<div class="ctop"><div><h2 id="shead">Add ${P(want)[0]}</h2><p>Your roster is full. Who should go?</p></div>${btn('close','','Close')}</div>${R[me].filter(p=>!locked(p[1])&&place(R[me],want,p)).sort((a,b)=>(P(a[1])[4]??99)-(P(b[1])[4]??99)).map(p=>opt('trade',p[1],P(p[1]),spot(p[0]).replace('bench','Bench'))).join('')}`;
  $('sheetin').innerHTML=c;if(c&&!d.open){d.showModal();d.scrollTop=0}else if(!c&&d.open)d.close()}
 function roster(t){const l=R[t],ok=can(t);
- const rows=s=>{const h=l.filter(p=>p[0]==s);return h.map(p=>line(s,p[1],ok?btn('open',p[1],'Move',`data-t="${t}"`,'Move '+P(p[1])[0]):'<span></span>')).join('')+(starter([s])?`<div class="pl"><span class="m">${s}</span><b>Empty spot</b><span></span></div>`.repeat(QUOTA[s]-h.length):'')};
+ const rows=s=>{const h=l.filter(p=>p[0]==s);return h.map(p=>line(s,p[1],locked(p[1])?'<span class="g m">Locked</span>':ok?btn('open',p[1],'Move',`data-t="${t}"`,'Move '+P(p[1])[0]):'<span></span>')).join('')+(starter([s])?`<div class="pl"><span class="m">${s}</span><b>Empty spot</b><span></span></div>`.repeat(QUOTA[s]-h.length):'')};
  return`<h3>Starting</h3>${STARTS.map(rows).join('')}<h3>Bench</h3>${rows('BN')||'<p>Empty</p>'}${rows('IR')?`<h3>IR</h3>${rows('IR')}`:''}`}
 const sched=i=>`<table><tr><th>Wk</th><th>Opponent</th><th>Result</th><th class="r">Score</th></tr>${log(i).map(x=>`<tr><td>${x.w}</td><td>${N(x.o)}</td><td>${res(x)}</td><td class="r nw">${f(x.a)}-${f(x.b)}</td></tr>`).join('')}</table>`;
 const h2h=i=>{const m={};log(i).forEach(x=>{const o=m[x.o]??={w:0,l:0,a:0,b:0};x.a>x.b?o.w++:x.a<x.b&&o.l++;o.a+=x.a;o.b+=x.b});return`<table><tr><th>Opponent</th><th>Record</th><th class="r">Points for / against</th></tr>${order.filter(o=>m[o]).map(o=>`<tr><td>${N(o)}</td><td class="nw">${m[o].w}-${m[o].l}</td><td class="r">${f(m[o].a)} / ${f(m[o].b)}</td></tr>`).join('')}</table>`};
@@ -84,16 +86,16 @@ function hero(){
  if(!g){$('hero').innerHTML=`<div class="vs"><div><span>${ord(t.r)} place</span><div class="n">${N(me)}</div><div class="big">${rec(t)}</div></div></div><p class="lace">Season over</p>`;return}
  const m=g[1]==me,o=m?g[2]:g[1],done=g[3]!=null,a=done?(m?g[3]:g[4]):expect(me),b=done?(m?g[4]:g[3]):expect(o),lab=g[5].toLowerCase()+(g[5]=='Consolation'?' game':'');
  $('hero').innerHTML=`<div class="vs"><div><span>${rec(t)}, ${ord(t.r)}</span><div class="n">${N(me)}</div><div class="big">${a.toFixed(0)}</div></div><div class="n">vs</div><div><span>${rec(T[o])}, ${ord(T[o].r)}</span><div class="n">${N(o)}</div><div class="big">${b.toFixed(0)}</div></div></div><div class="bar"><i style="width:${a+b?a/(a+b)*100:50}%"></i></div><p class="lace">${done?`Final, week 17 ${lab}. ${how(a,b)}, ${f(a)} to ${f(b)}.`:`Week 17 ${lab}. Expected points.`}</p>`}
-function sub(p){const l=R[me],o=l.filter(b=>b[0]=='BN'&&!P(b[1])[6]&&fit(p[0],b[1])).map(b=>P(b[1])[0]);if(o.length)return`On your bench: ${o.join(' or ')}.`;
+function sub(p){const l=R[me],o=l.filter(b=>b[0]=='BN'&&!locked(b[1])&&!P(b[1])[6]&&fit(p[0],b[1])).map(b=>P(b[1])[0]);if(o.length)return`On your bench: ${o.join(' or ')}.`;
  const x=l.find(b=>b[0]=='Flex'),y=x&&x!=p&&P(x[1])[2]==p[0]&&!P(x[1])[6]?l.filter(b=>b[0]=='BN'&&!P(b[1])[6]&&fit('Flex',b[1])).map(b=>P(b[1])[0]):[];
  return y.length?`You could move ${P(x[1])[0]} from Flex to ${p[0]} and start ${y.join(' or ')} at Flex.`:'No healthy bench player fits, so add a free agent.'}
 function home(){const el=$('v-home');if(!me||picking){el.innerHTML='';return}
- const st=R[me].filter(starter),bad=st.filter(p=>P(p[1])[6]),holes=STARTS.filter(s=>count(R[me],s)<QUOTA[s]),plays=games.some(g=>g[0]==17&&(g[1]==me||g[2]==me)&&g[3]==null);
+ const st=R[me].filter(starter),bad=st.filter(p=>P(p[1])[6]&&!locked(p[1])),holes=STARTS.filter(s=>count(R[me],s)<QUOTA[s]),plays=games.some(g=>g[0]==17&&(g[1]==me||g[2]==me)&&g[3]==null);
  el.innerHTML=`${plays?`<h2>${holes.length||bad.some(p=>hurt(P(p[1])[6]))?'Fix your lineup':'Your lineup is set'}</h2>${holes.map(s=>`<div class="warn"><b>Fill your ${s} spot</b><br>It's empty right now.</div>`).join('')}${bad.map(p=>{const x=P(p[1]),h=hurt(x[6]);return`<div class="warn"><b>${h?'Take out':'Check on'} ${x[0]}</b> <span class="tag">${TAG[x[6]]}</span><br>${sub(p)}</div>`}).join('')}`:`<h2>${N(me)}</h2>`}${roster(me)}`}
 function plist(){const el=$('plist');
  const o=owner(),q=$('find').value.trim().toLowerCase(),ps=posf,fr=!$('taken').checked;
  const l=Object.keys(POOL).filter(i=>(!ps||P(i)[2]==ps)&&(!fr||!o[i])&&P(i)[0].toLowerCase().includes(q)).sort((a,b)=>(P(b)[3]??-1)-(P(a)[3]??-1));
- el.innerHTML=`<p class="m">${l.length} ${fr?'available':'players'}</p>`+l.slice(0,shown).map(i=>line(P(i)[2],i,o[i]?`<span class="g">${o[i]==me?'<b>Yours</b>':N(o[i])}</span>`:can(me)?btn('add',i,'Add','','Add '+P(i)[0]):'<span class="g">Free agent</span>')).join('')+(l.length>shown?`<p style="margin-top:14px">${btn('more','','Show more')}</p>`:l.length?'':'<p>No player matches that.</p>')}
+ el.innerHTML=`<p class="m">${l.length} ${fr?'available':'players'}</p>`+l.slice(0,shown).map(i=>line(P(i)[2],i,o[i]?`<span class="g">${o[i]==me?'<b>Yours</b>':N(o[i])}</span>`:locked(i)?'<span class="g m">Game started</span>':can(me)?btn('add',i,'Add','','Add '+P(i)[0]):'<span class="g">Free agent</span>')).join('')+(l.length>shown?`<p style="margin-top:14px">${btn('more','','Show more')}</p>`:l.length?'':'<p>No player matches that.</p>')}
 function scores(){$('week').value=week;$('prev').disabled=week==1;$('next').disabled=week==17;
  const G=games.filter(g=>g[0]==week),k=g=>g[1]+'-'+g[2];
  const S=(g,j)=>{const a=g[2+j],b=g[5-j],w=a!=null&&a>b;return`<span class="${w?'w':''}">${N(g[j])}${w?' <span class="tag fill">Win</span>':''}</span>${edit?`<input id="s${k(g)}-${j}" inputmode="decimal" aria-label="${N(g[j])} score" value="${a??''}">`:`<span class="s ${w?'w':''}">${a==null?'':f(a)}</span>`}`};
@@ -117,10 +119,11 @@ function account(){const w=$('who');if(!me||picking||screen()!='home'){w.innerHT
  w.innerHTML=!Store.on()?row('Sign-in is coming soon. For now you can look around and watch live.'):!Store.ready?'':!u?row(`Sign in to change ${N(me)}.`,btn('signin','','Sign in','class="fill"')):Store.noAdmin?row('Do you run this league?',btn('lead','','Yes, I do','class="fill"')):Store.owns(me)?'':!o&&!Store.team()?row(`Is ${N(me)} your team?`,btn('claim',me,'Yes, it\'s mine','class="fill"')):Store.isAdmin()?row(`You run the league, so you can change ${N(me)} too.`):row(`${N(me)} ${o?'belongs to someone else':'isn\'t yours'}.`,Store.team()?btn('mine',Store.team(),'My team'):'')
  if(u&&!w.innerHTML)w.innerHTML=row('You\'re signed in.',btn('signout','','Sign out'))}
 let joining=false;
-function signin(msg=''){const keep=$('em')?.value||'';mode='signin';$('sheetin').innerHTML=`<div class="ctop"><h2 id="shead">${joining?'Create your account':'Sign in'}</h2>${btn('close','','Close')}</div><form id="sf"><label for="em">Email</label><input id="em" type="email" autocomplete="email" required value="${esc(keep)}"><label for="pw">Password</label><input id="pw" type="password" minlength="6" autocomplete="${joining?'new-password':'current-password'}" required>${msg?`<p role="alert"><b>${esc(msg)}</b></p>`:''}<button class="fill" style="width:100%;min-height:50px">${joining?'Create account':'Sign in'}</button></form>${btn('join','',joining?'I already have an account':'I\'m new here')}${joining?'':btn('forgot','','I forgot my password')}`;
+function signin(msg=''){const keep=$('em')?.value||'';mode='signin';$('sheetin').innerHTML=`<div class="ctop"><h2 id="shead">${joining?'Create your account':'Sign in'}</h2>${btn('close','','Close')}</div><form id="sf"><label for="em">Email</label><input id="em" type="email" autocomplete="email" required value="${esc(keep)}"><label for="pw">Password</label><input id="pw" type="password" minlength="6" autocomplete="${joining?'new-password':'current-password'}" required>${msg?`<p role="alert"><b>${esc(msg)}</b></p>`:''}<button class="fill" style="width:100%;min-height:50px">${joining?'Create account':'Sign in'}</button></form>${btn('join','',joining?'I already have an account':'I\'m new here')}${joining?'':'<p class="m" style="margin-top:14px">Forgot your password? Ask whoever runs the league to reset it.</p>'}`;
  if(!$('sheet').open)$('sheet').showModal();
  $('sf').onsubmit=async e=>{e.preventDefault();const m=$('em').value.trim(),p=$('pw').value;try{joining?await Store.auth.createUserWithEmailAndPassword(m,p):await Store.auth.signInWithEmailAndPassword(m,p);open=mode=want='';$('sheetin').innerHTML='';$('sheet').close();draw()}catch(x){const c=x?.code||'';signin(/email-already/.test(c)?'That email already has an account. Sign in instead.':/weak/.test(c)?'Use a password with at least 6 characters.':/invalid-email/.test(c)?'Check that email address.':/network/.test(c)?'No connection. Try again.':/too-many/.test(c)?'Too many tries. Wait a few minutes.':'That email and password don\'t match.')}}}
 const foe=()=>{const g=games.find(g=>g[0]==17&&(g[1]==me||g[2]==me));return g?(g[1]==me?g[2]:g[1]):ids.find(i=>i!=me&&!games.some(g=>g[0]==17&&(g[1]==i||g[2]==i)))};
+let kicks=0;setInterval(()=>{if(!edit&&!$('sheet').open&&!$('card').open&&document.activeElement?.tagName!='INPUT'&&['home','players','teams'].includes(screen())){const k=Object.values(D.kick).filter(x=>Date.parse(x)<=now()).length;if(k!=kicks){kicks=k;draw()}}},20000);
 const live=()=>Live.show({me,opp:me&&foe(),R,name:N});
 function draw(){const was=[...document.querySelectorAll('details[open]')].map(d=>d.id);calc();hero();home();plist();scores();stand();team();hist();movesList();sheet();was.forEach(i=>$(i)&&($(i).open=true));$('hero').hidden=screen()!='home';account();if(screen()=='live')live()}
 const screen=()=>{const h=location.hash.slice(1);return['home','live','players','scores','standings','teams','moves','history'].includes(h)?h:'home'};
@@ -129,11 +132,11 @@ function route(){const v=screen(),lg=['standings','scores','teams','moves','hist
  document.querySelectorAll('nav a,#seg a').forEach(a=>a.hash=='#'+v||a.closest('nav')&&(lg&&a.hash=='#standings')?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));v=='live'?live():Live.hide();account();scrollTo(0,0)}
 /* ---- taps ---- */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=b.dataset.i,l=ctx?copy(R[ctx]):[];
+ if((a=='swap'&&(locked(open)||locked(i)))||(a=='to'&&locked(open))||(a=='dropyes'&&locked(i))||(a=='add'&&locked(i))||(a=='trade'&&(locked(want)||locked(i)))){open=mode=want='';draw();return say('Not saved. That game already started.')}
  if(a=='mine'){picking=false;me=view=+i;put('league-team',me);location.hash='home';draw();return route()}
  if(a=='see'){view=+i;location.hash='teams';return}
  if(a=='signin'){joining=false;return signin()}
  if(a=='join'){joining=!joining;return signin()}
- if(a=='forgot'){const m=$('em').value.trim();if(!m)return signin('Type your email first, then tap this again.');Store.auth.sendPasswordResetEmail(m).catch(()=>{}).then(()=>signin('If that email has an account, a reset link is on its way.'));return}
  if(a=='signout')return Store.auth.signOut();
  if(a=='claim')return Store.claim(i).then(()=>say('Saved. This is your team now.'),()=>say('Not saved. Someone may have just claimed that team.'));
  if(a=='lead')return Store.lead().then(()=>say('Saved. You run the league now.'),()=>say('Not saved. Try again.'));
@@ -148,7 +151,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  else if(a=='dropyes')return change(ctx,l.filter(p=>p[1]!=i),`Saved. Dropped ${P(i)[0]}.`,{k:'drop',a:i});
  else if(a=='add'){if(owner()[i])return draw();const n=place(R[me],i);if(n)return change(me,n,`Saved. Added ${P(i)[0]}.`,{k:'add',a:i});want=i;open='';mode='pickdrop';return sheet()}
  else if(a=='trade'){const n=place(R[me],want,R[me].find(p=>p[1]==i));if(n&&!owner()[want])return change(me,n,`Saved. Added ${P(want)[0]} and dropped ${P(i)[0]}.`,{k:'add',a:want,b:i})}
- else if(a=='undo'&&undo){const[t,old,now]=undo;undo=null;if(pack(R[t]).players.join()!=now)return say('Can\'t undo. That team has changed since.');const o=owner();if(old.some(p=>o[p[1]]&&o[p[1]]!=t))return say('Can\'t undo. Another team has that player now.');R[t]=old;if(db&&logged)db.collection('moves').doc(logged).delete().catch(()=>{});logged='';draw();return save('rosters',t,pack(old),'Undone')}
+ else if(a=='undo'&&undo){const[t,old,was]=undo;undo=null;if(pack(R[t]).players.join()!=was)return say('Can\'t undo. That team has changed since.');const o=owner();if(old.some(p=>o[p[1]]&&o[p[1]]!=t))return say('Can\'t undo. Another team has that player now.');R[t]=old;if(db&&logged)db.collection('moves').doc(logged).delete().catch(()=>{});logged='';draw();return save('rosters',t,pack(old),'Undone')}
  else if(a=='edit')edit=true;
  else if(a=='savescores'){const o={...(SCORES[week]||{})};for(const g of games.filter(g=>g[0]==week)){const k=g[1]+'-'+g[2],v=[1,2].map(j=>$('s'+k+'-'+j).value.trim());if(!v[0]&&!v[1])continue;const n=v.map(Number);if(v.some(x=>!x)||n.some(x=>!Number.isFinite(x)||Math.abs(x)>500))return say(`Check the ${NAMES[g[1]]} and ${NAMES[g[2]]} scores. Both need a number.`);o[k]=n}
   SCORES[week]=o;edit=false;undo=null;draw();return save('scores',week,{games:o})}
