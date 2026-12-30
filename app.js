@@ -167,7 +167,7 @@ $('sheet').onclick=e=>{if(e.target==$('sheet')){open=mode=want='';sheet()}};$('s
 $('card').onclick=e=>{if(e.target==$('card'))$('card').close()};
 $('pick').onchange=e=>{view=+e.target.value;open='';team()};
 addEventListener('hashchange',()=>{if(screen()!='home')picking=false;open=mode='';edit=false;if(ready&&!/^(Not|Saving)/.test($('status').textContent))say('');draw();route()});draw();route();setTimeout(()=>{if(!ready)say('Loading saved changes...')},2500);
-(async()=>{let d=null;try{d=await Store.open(()=>{if(!edit&&document.activeElement?.tagName!='INPUT')draw();else account()})}catch{say('Couldn\'t reach the saved teams. Check your connection and reopen.');return}
+(async()=>{let d=null;try{d=await Store.open(()=>{if(!me&&Store.team()){me=view=Store.team();put('league-team',me)}if(!edit&&document.activeElement?.tagName!='INPUT')draw();else account()})}catch{say('Couldn\'t reach the saved teams. Check your connection and reopen.');return}
  if(!d){ready=true;return draw()}
  const seen=new Set();let bad=false;
  const sub=(col,use)=>d.collection(col).onSnapshot(s=>{if(s.metadata?.fromCache&&!seen.has(col))return;s.docs.forEach(x=>{if(!pending[col+x.id])use(x.id,x.data())});seen.add(col);
