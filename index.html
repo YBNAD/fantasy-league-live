@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#000000">
+<title>Family Fantasy League Live</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a0a0b;--ink:#f5f5f7;--mute:#a8a8b0;--line:#2c2c31;--soft:#18181b;--blue:#6db3ff;--onblue:#04121f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:40px}
+h1,h2,.big{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
+h2{font-size:32px;margin:0 0 6px}p{margin:0 0 12px;max-width:66ch}.m{color:var(--mute);font-size:14px}
+.in{max-width:860px;margin:auto;padding:0 16px}main.in{padding-top:24px}
+button{font:600 16px Barlow,sans-serif;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.tag{display:inline-block;font-size:13px;font-weight:700;border:1.5px solid currentColor;border-radius:5px;padding:0 6px;white-space:nowrap}
+.fill{background:var(--blue);color:var(--onblue);border-color:var(--blue)}
+header{background:#000;border-bottom:1px solid var(--line)}
+header .in{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:max(10px,env(safe-area-inset-top,0px));padding-bottom:10px}
+header h1{font-size:clamp(18px,5.4vw,24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#switch{flex:none;border:0;background:var(--soft)}
+.choose{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
+.choose button{min-height:60px;font-size:18px;text-align:left;background:var(--soft)}
+#v-live{margin-top:-10px}
+#st{display:flex;align-items:center;gap:8px;margin:0 0 10px;color:var(--mute);font-size:15px;max-width:none}
+#st i{width:9px;height:9px;border-radius:50%;background:var(--mute);flex:none}
+#st.live b{color:var(--ink)}#st.live i{background:var(--ink);animation:bl 1.6s infinite}@keyframes bl{50%{opacity:.25}}
+.vsr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.vsr span{display:block;font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vsr .big{display:block;font-size:clamp(52px,16vw,88px);line-height:.95;font-variant-numeric:tabular-nums;transform-origin:left}
+.vsr>:last-child{text-align:right}.vsr>:last-child .big{transform-origin:right}
+.pop{animation:pop .45s}@keyframes pop{40%{transform:scale(1.07);color:var(--blue)}}
+#lead{margin:4px 0 12px;color:var(--mute);max-width:none}#lead b{color:var(--ink)}
+.stage{position:relative;border-radius:16px;overflow:hidden;background:linear-gradient(#0d1524,#05070b 60%);border:1px solid var(--line)}
+#fld{display:block;width:100%}
+.bug{display:flex;font-size:16px;font-variant-numeric:tabular-nums;color:#fff}.bug span{padding:7px 12px;white-space:pre}
+.bug b{font-weight:600;margin-right:4px}.bug #ck{margin-left:auto;font-weight:600}
+#ban{position:absolute;left:0;right:0;top:42%;padding:6px;text-align:center;color:#fff;font:700 clamp(38px,11vw,64px)/1.1 "Barlow Condensed",sans-serif;border-block:3px solid #fff;animation:ban .35s ease-out}
+#ban[hidden]{display:none}@keyframes ban{from{transform:translateX(-100%)}}
+#last{min-height:104px;padding:12px 2px 0}.txt{font-size:17px;font-weight:500;line-height:1.35}.txt b{font-weight:700}
+.chg{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.fr{display:grid;grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr);align-items:stretch;gap:2px;margin-bottom:4px}
+.fr i{font-style:normal;font-size:13px;font-weight:600;color:var(--mute);display:grid;place-items:center}
+.fc{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:54px;padding:0 10px;border:0;border-radius:10px;background:var(--soft);color:var(--mute);font-size:15px;font-weight:500;text-align:left}
+.fc span{line-height:1.15}.fc b{font:700 21px "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.fc small{display:block;font-size:13px;font-weight:400;color:var(--mute);margin-top:2px}
+.fc.rt{flex-direction:row-reverse;text-align:right}.fc.up{color:var(--ink)}.fc.on{background:var(--ink);color:var(--bg)}.fc.on small{color:inherit}
+.ln{grid-column:1/-1;margin:0 0 6px;padding:8px 12px;font-size:15px;color:var(--mute);max-width:none}.ln b{color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<header><div class="in"><h1>Family Fantasy League</h1><button id="switch" hidden>Switch team</button></div></header>
+<main class="in"><section id="v-live"></section></main>
+<script src="league.js"></script><script src="score.js"></script><script src="live.js"></script>
+</body></html>
