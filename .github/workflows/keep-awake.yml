@@ -1,0 +1,21 @@
+# The free database goes to sleep after a quiet week, so this looks at it every other day.
+name: Keep the league awake
+on:
+  schedule:
+    - cron: "23 9 */2 * *"
+  workflow_dispatch:
+permissions:
+  actions: write
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read one row
+        run: >
+          curl --fail --silent --show-error --retry 3 --output /dev/null
+          "https://fzkdrtonedutumtzqepf.supabase.co/rest/v1/league_docs?select=id&limit=1"
+          -H "apikey: sb_publishable_JuxwsSLLIPyUwQ7zTDTS2Q_Fx1zdyBh"
+      - name: Stay switched on through the off-season
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/keep-awake.yml/enable"

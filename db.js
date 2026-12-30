@@ -1,5 +1,5 @@
 // Saving and sign-in. These two settings are meant to be public; setup.sql decides who may change what.
-const DATABASE=window.TEST_DATABASE||null; // {url,key}
+const DATABASE='TEST_DATABASE'in window?window.TEST_DATABASE:{url:'https://fzkdrtonedutumtzqepf.supabase.co',key:'sb_publishable_JuxwsSLLIPyUwQ7zTDTS2Q_Fx1zdyBh'};
 const Store={ready:false,user:null,admin:'',noAdmin:false,owners:{},on(){return!!DATABASE},
  isAdmin(){return!!this.user&&this.admin==this.user.uid},
  owns(t){return!!this.user&&this.owners[t]==this.user.uid},
