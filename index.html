@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Family Fantasy League</title>
 <meta name="robots" content="noindex"><meta name="theme-color" content="#000000">
+<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-apple.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fantasy"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0a0a0b;--ink:#f5f5f7;--mute:#a8a8b0;--line:#2c2c31;--soft:#18181b;--hide:#000;--blue:#6db3ff;--onblue:#04121f}
@@ -48,7 +49,7 @@ nav a[aria-current]{color:var(--ink);border-color:var(--blue);font-weight:700}
 <main class="in">
 <div class="seg" id="seg" hidden><a href="#standings">Standings</a><a href="#scores">Scores</a><a href="#teams">Teams</a><a href="#moves">Moves</a></div>
 <p class="m" id="status" role="status"></p>
-<div class="who" id="who"></div>
+<div class="who" id="who"></div><div id="install" hidden></div>
 <section id="v-home"></section>
 <section id="v-live" hidden></section>
 <section id="v-players" hidden><h2>Free agents</h2><input id="find" type="search" placeholder="Search by name" aria-label="Search players by name" autocomplete="off"><div class="chips" id="fpos" role="group" aria-label="Position"><button data-p="" aria-pressed="true">All</button><button data-p="QB" aria-pressed="false">QB</button><button data-p="RB" aria-pressed="false">RB</button><button data-p="WR" aria-pressed="false">WR</button><button data-p="TE" aria-pressed="false">TE</button><button data-p="K" aria-pressed="false">K</button><button data-p="DEF" aria-pressed="false">DEF</button></div><label class="ck" for="taken"><input type="checkbox" id="taken"> Also show players on teams</label><div id="plist"></div></section>
@@ -101,10 +102,11 @@ main section:not([hidden]){animation:in .2s ease-out}@keyframes in{from{opacity:
 .fc.rt{flex-direction:row-reverse;text-align:right}.fc.up{color:var(--ink)}.fc.on{background:var(--ink);color:var(--bg)}.fc.on small{color:inherit}
 .ln{grid-column:1/-1;margin:0 0 6px;padding:8px 12px;font-size:15px;color:var(--mute);max-width:none}.ln b{color:var(--ink)}
 .lg{display:flex;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}.lg>span{flex:none;white-space:nowrap}.lg .nm{display:inline;padding:0;margin:0}
-.who{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--soft);border-radius:12px;padding:12px 14px;margin:0 0 18px}.who button{flex:none}.who:empty{display:none}
+.who{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--soft);border-radius:12px;padding:12px 14px;margin:0 0 18px}.who button{flex:none}.who:empty{display:none}#how ol{padding-left:22px;margin:14px 0}#how li{margin:0 0 10px}
 </style>
 <dialog id="sheet" aria-labelledby="shead"><div id="sheetin"></div></dialog>
+<dialog id="how" aria-labelledby="howh"></dialog>
 <dialog id="card" aria-labelledby="cname"><div id="cardin"></div></dialog>
 <nav aria-label="Main"><a href="#home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 3 6l2 5 2-1v11h10V10l2 1 2-5-5-3a4 4 0 0 1-8 0Z"/></svg>My team</a><a href="#players"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M19 7v6M16 10h6"/></svg>Free agents</a><a href="#live"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="1"/><path d="M12 5v14M7 5v14M17 5v14"/></svg>Live</a><a href="#standings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v6a5 5 0 0 1-10 0ZM7 5H3c0 4 2 5 4 5M17 5h4c0 4-2 5-4 5M12 14v4M8 21h8M9 18h6"/></svg>League</a></nav>
-<script src="data.js"></script><script src="pool.js"></script><script src="score.js"></script><script src="live.js"></script><script src="db.js"></script><script src="app.js"></script>
+<script src="data.js"></script><script src="pool.js"></script><script src="score.js"></script><script src="live.js"></script><script src="db.js"></script><script src="app.js"></script><script src="install.js"></script>
 </body></html>
